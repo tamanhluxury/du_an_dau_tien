@@ -1,0 +1,36 @@
+# Repo khác / file chạy cục bộ
+rust-srec/
+srec-local/
+scratchpad.backup.ipynb
+
+# Video, ảnh, dữ liệu thu thập (có thông tin streamer thật) - không đẩy lên
+*.flv
+*.mp4
+*.ts
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.lock
+bigo-vietnam-ranking/analysis/_work/
+bigo-vietnam-ranking/experiments/clip_test/data/
+bigo-vietnam-ranking/reports/activity_*
+bigo-vietnam-ranking/reports/top_female_*
+bigo-vietnam-ranking/reports/evidence/
+bigo_records/
+nicknames.json
+picks.csv
+
+# Bí mật
+.env
+*.env
+*cookie*
+cookies.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
