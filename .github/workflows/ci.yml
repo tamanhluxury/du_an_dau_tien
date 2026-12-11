@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cài ffmpeg và pytest
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q pytest
+
+      - name: Notebook khớp với script sinh ra nó
+        run: |
+          python tools/make_nb_kaggle_auto.py bigo_kaggle_auto.ipynb
+          python tools/make_nb_kaggle.py bigo_kaggle.ipynb
+          if ! git diff --exit-code --stat; then
+            echo "::error::Notebook / kaggle_recover_cell.py khác với bản sinh từ tools/. Chạy 2 lệnh trên rồi commit lại."
+            exit 1
+          fi
+
+      - name: Kiểm tra cú pháp, bí mật, gộp video
+        run: pytest -v tests

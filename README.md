@@ -23,3 +23,6 @@ Ghi hình dùng [rust-srec](https://github.com/hua0512/rust-srec) (notebook tự
 Chạy cục bộ cần `rust-srec.exe` ở `srec-local/` hoặc đặt biến môi trường `SREC_EXE`.
 
 Video, ảnh và dữ liệu thu thập không được đưa lên repo (xem `.gitignore`).
+
+## CI
+GitHub Actions (`.github/workflows/ci.yml`) chạy mỗi lần push: kiểm tra cú pháp `.py` và notebook, notebook khớp với `tools/`, không có cookie/token/video trong repo, và thử gộp video trên đoạn `.flv` giả. Chạy cục bộ: `pytest tests` (cần ffmpeg).
