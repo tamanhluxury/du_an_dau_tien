@@ -191,6 +191,23 @@ if zips: print("Link không tải được: thanh bên phải → Output → /ka
 '''
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kaggle_recover_cell.py"), "w", encoding="utf-8").write(RECOVER.strip("\n") + "\n")
 
+FIXED_INTRO = r"""
+# Ghi danh sách streamer cố định – BIGO (Kaggle)
+
+Ghi các ID trong `USERNAMES` mỗi khi họ live. **Không quét tìm thêm** người khác.
+Muốn notebook tự tìm thêm streamer nữ đang trò chuyện: đặt `AUTO_PICK = True` (giống bản `bigo_kaggle_auto.ipynb`).
+
+**Video được gộp ngay trong lúc chạy:** phiên live nào kết thúc (không ghi thêm `SESSION_END_MIN` phút) là được gộp thành
+`bigo_records/<nickname> - <tiêu đề> - <ngày-tháng-năm giờ>.mp4` liền, không phải đợi tới cuối.
+Hết `RECORD_HOURS`: ô cuối dừng ghi, gộp nốt, nén thành `bigo_videos_<ngày giờ>_N.zip` (mỗi file ≤ 2 GB).
+
+**Chuẩn bị:** Settings → **Internet: On** (tài khoản phải xác minh số điện thoại). Accelerator: **None**.
+
+**Chạy nền (nên dùng):** Save Version → **Save & Run All (Commit)**. Kaggle chạy tới 12 giờ kể cả khi bạn tắt máy;
+xong vào tab **Output** của phiên bản đó tải file zip. ⚠ Chạy tay trong trình soạn thảo thì file **mất khi phiên tắt** — phải tải về trước.
+Bị gián đoạn giữa chừng: chạy riêng **ô cuối** (không cần chạy lại các ô khác) để gộp + nén những gì đã ghi.
+"""
+
 def md(s): cells.append({"cell_type": "markdown", "metadata": {}, "source": s.strip("\n")})
 def code(s): cells.append({"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s.strip("\n")})
 
@@ -219,14 +236,16 @@ Theo dõi danh sách đã chọn: `bigo_records/picks.csv` (có ảnh khung hìn
 
 code(r'''
 # ===== CẤU HÌNH =====
-AUTO_PICK       = True    # tự chọn streamer nữ đang trò chuyện
+USERNAMES       = []      # ID ghi cố định (phần sau bigo.tv/), ví dụ ["mie55555"]: ưu tiên cao, ghi suốt phiên, không giới hạn phút
+AUTO_PICK       = True    # True: tự quét tìm thêm streamer nữ đang trò chuyện | False: chỉ ghi USERNAMES, không tìm thêm
+
+# --- chỉ dùng khi AUTO_PICK = True ---
 TOP_CHECK       = 40      # mỗi lần quét: xét bao nhiêu phòng nữ đông người xem nhất
 MAX_AUTO        = 30      # tối đa bao nhiêu người được tự thêm vào danh sách ghi
-PER_PERSON_MIN  = 20      # ghi mỗi người tối đa bao nhiêu phút rồi ngừng (0 = không giới hạn)
+PER_PERSON_MIN  = 20      # ghi mỗi người tự chọn tối đa bao nhiêu phút rồi ngừng (0 = không giới hạn)
 MIN_CONF        = 0.5     # độ tin cậy tối thiểu của nhãn "trò chuyện" (0–1)
 SCAN_EVERY_MIN  = 30      # bao lâu quét một lần
 RECHECK_HOURS   = 3       # phòng đã xét mà không chọn: bao lâu sau mới xét lại
-EXTRA_USERNAMES = []      # ID ghi thủ công, ví dụ ["mie55555"]: ưu tiên cao, ghi suốt phiên, không giới hạn phút
 
 RECORD_HOURS    = 10.5    # ghi bao lâu rồi tự dừng (Kaggle cắt ở 12 giờ, chừa thời gian gộp + nén)
 SESSION_END_MIN = 5       # phiên không ghi thêm bao nhiêu phút thì coi là kết thúc → gộp ngay
@@ -451,7 +470,9 @@ def scan_once():
 
 # ID nhập tay: ưu tiên cao nhất (rust-srec cấp suất tải trước, tạm dừng sau cùng), ghi suốt phiên,
 # không tính vào MAX_AUTO, không bị giới hạn PER_PERSON_MIN, không bị AI xét lại.
-MANUAL = {u.strip().lower() for u in EXTRA_USERNAMES if u.strip()}
+MANUAL = {u.strip().lower() for u in USERNAMES if u.strip()}
+if not AUTO_PICK and not MANUAL:
+    raise SystemExit("AUTO_PICK = False mà USERNAMES trống: không có ai để ghi. Thêm ID vào USERNAMES ở ô CẤU HÌNH.")
 for u in MANUAL:
     add_streamer(u, priority="HIGH")
 ''' + MERGE_LIB + r'''
@@ -501,7 +522,8 @@ def status():
         files = user_files(s["name"]); size = sum(os.path.getsize(f) for f in files) / 1e6
         print(f'  {s["name"]:<12} {s["state"]:<12} {len(files):>3} file {size:8.1f} MB {recorded_min(s["name"]):5.1f} phút  {s.get("last_error") or ""}')
     mp4 = glob.glob(f"{SAVE_DIR}/*.mp4")
-    print(f"  tự chọn: {len(STATE['auto'])}/{MAX_AUTO}, đã ghi đủ: {len(STATE['done'])} | đã gộp: {len(mp4)} MP4")
+    pick = f"tự chọn: {len(STATE['auto'])}/{MAX_AUTO}, đã ghi đủ: {len(STATE['done'])} | " if AUTO_PICK else ""
+    print(f"  cố định: {len(MANUAL)} | {pick}đã gộp: {len(mp4)} MP4")
 
 def step(name, fn):
     """Chạy một bước; lỗi chỉ in ra, không làm dừng vòng lặp (để Save & Run All luôn tới được ô cuối)."""
@@ -526,6 +548,16 @@ except KeyboardInterrupt:
 ''')
 
 code(RECOVER)
+
+if len(sys.argv) > 2 and sys.argv[2] == "fixed":
+    cells[0]["source"] = FIXED_INTRO.strip("\n")
+    cfg = cells[1]["source"]
+    for a, b in (("AUTO_PICK       = True ", "AUTO_PICK       = False"),
+                 ('USERNAMES       = []      # ID ghi cố định (phần sau bigo.tv/), ví dụ ["mie55555"]: ưu tiên cao, ghi suốt phiên, không giới hạn phút\n',
+                  'USERNAMES       = [       # ID ghi cố định (phần sau bigo.tv/), mỗi người một dòng; ghi suốt phiên, không giới hạn phút\n'
+                  '    "mie55555",\n]\n')):
+        assert a in cfg, a; cfg = cfg.replace(a, b, 1)
+    cells[1]["source"] = cfg
 
 nb = {"cells": cells,
       "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},

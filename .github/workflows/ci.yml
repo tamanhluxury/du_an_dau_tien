@@ -28,7 +28,7 @@ jobs:
       - name: Notebook khớp với script sinh ra nó
         run: |
           python tools/make_nb_kaggle_auto.py bigo_kaggle_auto.ipynb
-          python tools/make_nb_kaggle.py bigo_kaggle.ipynb
+          python tools/make_nb_kaggle_auto.py bigo_kaggle.ipynb fixed
           if ! git diff --exit-code --stat; then
             echo "::error::Notebook / kaggle_recover_cell.py khác với bản sinh từ tools/. Chạy 2 lệnh trên rồi commit lại."
             exit 1
